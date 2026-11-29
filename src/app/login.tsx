@@ -26,30 +26,44 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
-  const handleLogin = () => {
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Missing information', 'Please enter your email/mobile and password.');
-      return;
-    }
+    const handleLogin = () => {
+        if (!email.trim() || !password.trim()) {
+            Alert.alert(
+            'Missing information',
+            role === 'customer'
+                ? 'Please enter your email/mobile and password.'
+                : 'Please enter your business email/mobile and password.'
+            );
+            return;
+        }
 
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-    const isCyprusMobile = /^(\+357)?[259]\d{7}$/.test(
-      email.trim().replace(/[\s-]/g, ''),
-    );
+        const loginValue = email.trim();
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginValue);
 
-    if (!isEmail && !isCyprusMobile) {
-      Alert.alert(
-        'Invalid information',
-        'Please enter a valid email address or Cyprus mobile number.',
-      );
-      return;
-    }
+        const isCyprusMobile = /^(\+357)?[259]\d{7}$/.test(
+            loginValue.replace(/[\s-]/g, '')
+        );
 
-    Alert.alert(
-      'Login UI ready',
-      'Authentication will be connected to Supabase later.',
-    );
-  };
+        if (!isEmail && !isCyprusMobile) {
+            Alert.alert(
+            'Invalid information',
+            'Please enter a valid email address or Cyprus mobile number.'
+            );
+            return;
+        }
+
+        if (role === 'merchant') {
+            Alert.alert(
+            'Merchant Login Ready',
+            'Your merchant login interface is ready. Business authentication will be connected when Supabase is configured.'
+            );
+        } else {
+            Alert.alert(
+            'Customer Login Ready',
+            'Your customer login interface is ready. Authentication will be connected when Supabase is configured.'
+            );
+        }
+    };
 
   const handleForgotPassword = () => {
     // Alert.alert(
@@ -119,10 +133,14 @@ export default function LoginScreen() {
               </View>
             </View>
 
-            <Text style={styles.welcomeTitle}>Welcome Back</Text>
+            <Text style={styles.welcomeTitle}>
+                {role === 'customer' ? 'Welcome Back' : 'Welcome, Merchant'}
+            </Text>
 
             <Text style={styles.welcomeDescription}>
-              Sign in to rescue surplus food across Cyprus.
+              {role === 'customer'
+                ? 'Sign in to discover and rescue surplus food across Cyprus.'
+                : 'Sign in to manage your business and surplus food listings.'}
             </Text>
           </View>
 
@@ -168,9 +186,14 @@ export default function LoginScreen() {
             {/* Email / Mobile */}
             <View style={styles.labelRow}>
               <Text style={styles.inputLabel}>
-                Email or Cyprus Mobile
+                 {role === 'customer'
+                    ? 'Email or Cyprus Mobile'
+                    : 'Business Email or Registered Mobile'}
               </Text>
-              <Text style={styles.supportedText}>+357 supported</Text>
+
+              {role === 'customer' && (
+                <Text style={styles.supportedText}>+357 supported</Text>
+              )}
             </View>
 
             <View style={styles.inputContainer}>
@@ -178,7 +201,9 @@ export default function LoginScreen() {
 
               <TextInput
                 style={styles.textInput}
-                placeholder="e.g. maria@bytes.cy or 99123456"
+                placeholder={role === 'customer' ? 'e.g. maria@bytes.cy or 99123456' 
+                    : 'e.g. business@company.cy'
+                }
                 placeholderTextColor="#A0A49F"
                 value={email}
                 onChangeText={setEmail}
@@ -247,7 +272,9 @@ export default function LoginScreen() {
               onPress={handleLogin}
               activeOpacity={0.85}
             >
-              <Text style={styles.signInText}>Sign In</Text>
+              <Text style={styles.signInText}>
+                {role === 'customer' ? 'Sign In' : 'Access Merchant Portal'}
+              </Text>
               <Text style={styles.arrowIcon}>→</Text>
             </TouchableOpacity>
 
@@ -311,13 +338,17 @@ export default function LoginScreen() {
           {/* Register link */}
           <View style={styles.registerRow}>
             <Text style={styles.registerText}>
-              Don't have an account?
+               {role === 'customer'
+                    ? "Don't have a customer account?"
+                    : "Don't have a merchant account?"}
             </Text>
 
             <TouchableOpacity
               onPress={() => router.push('/register')}
             >
-              <Text style={styles.registerLink}>Register now</Text>
+              <Text style={styles.registerLink}>
+                {role === 'customer' ? 'Register now' : 'Register your business'}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -514,12 +545,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
+    flexWrap: 'wrap',
   },
 
   inputLabel: {
     fontSize: 16,
     fontWeight: '600',
     color: '#39453D',
+    flexShrink: 1,
   },
 
   supportedText: {
