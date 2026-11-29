@@ -26,6 +26,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="register" />
         <Stack.Screen name="login" />
+        <Stack.Screen name="forgot-password" />
       </Stack>
     </ThemeProvider>
   );

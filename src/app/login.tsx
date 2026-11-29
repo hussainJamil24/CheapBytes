@@ -52,10 +52,12 @@ export default function LoginScreen() {
   };
 
   const handleForgotPassword = () => {
-    Alert.alert(
-      'Forgot Password',
-      'Password reset will be available after Supabase integration.',
-    );
+    // Alert.alert(
+    //   'Forgot Password',
+    //   'Password reset will be available after Supabase integration.',
+    // );
+
+    router.push('/forgot-password');
   };
 
   const handleBiometricLogin = () => {
