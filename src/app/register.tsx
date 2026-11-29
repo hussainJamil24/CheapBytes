@@ -14,7 +14,7 @@ import {
   Alert,
   Modal,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 const COLORS = {
   background: '#FCF9F3',
@@ -40,7 +40,14 @@ const CITIES = [
 export default function RegisterScreen() {
   const router = useRouter();
 
-  const [role, setRole] = useState<'customer' | 'merchant'>('customer');
+  const { role: selectedRole } = useLocalSearchParams<{
+    role?: string;
+  }>();
+
+  const [role, setRole] = useState<'customer' | 'merchant'>(
+    selectedRole === 'merchant' ? 'merchant' : 'customer'
+  );
+
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -133,7 +140,7 @@ export default function RegisterScreen() {
             <View style={styles.headerCenter}>
               <Text style={styles.brandSmall}>CHEAPBYTES</Text>
               <Text style={styles.headerTitle}>
-                Customer Register
+                {role === 'customer' ? 'Customer Register' : 'Merchant Register'}
               </Text>
             </View>
 
@@ -147,17 +154,22 @@ export default function RegisterScreen() {
             </View>
 
             <Text style={styles.heading}>
-              Create CheapBytes Account
+              {role === 'customer'
+                ? 'Create CheapBytes Account'
+                : 'Register Your Business'}
             </Text>
 
             <Text style={styles.description}>
-              Save delicious food from local Cypriot bakeries
-              {'\n'}and taverns at great discounts.
+              {role === 'customer'
+                ? 'Save delicious food from local Cypriot bakeries and taverns at great discounts.'
+                : 'Join CheapBytes and turn your surplus food into opportunities for your business.'}
             </Text>
 
             <View style={styles.communityBadge}>
               <Text style={styles.badgeText}>
-                ◉  Join 8,400+ food rescuers across Cyprus
+                {role === 'customer'
+                  ? '◉  Join 8,400+ food rescuers across Cyprus'
+                  : '◉  Join the CheapBytes merchant community'}
               </Text>
             </View>
           </View>
@@ -201,7 +213,7 @@ export default function RegisterScreen() {
 
           {/* Full Name */}
           <View style={styles.field}>
-            <FieldLabel title="Full Name" hint="Required" />
+            <FieldLabel title={role === 'customer' ? 'Full Name' : 'Business / Contact Person Name'} hint="Required" />
             <TextInput
               style={styles.input}
               placeholder="Elena Michaelides"
@@ -255,8 +267,8 @@ export default function RegisterScreen() {
           {/* City */}
           <View style={styles.field}>
             <FieldLabel
-              title="Primary Rescue City"
-              hint="Local offers first"
+              title={role === 'customer' ? 'Primary Rescue City' : 'Business Location City'}
+              hint={role === 'customer' ? 'Local offers first' : 'Business operating area'}
             />
 
             <TouchableOpacity
@@ -342,7 +354,7 @@ export default function RegisterScreen() {
             onPress={handleRegister}
           >
             <Text style={styles.createButtonText}>
-              ♙  Create Account
+              {role === 'customer' ? '♙  Create Account' : '♙  Register Business'}
             </Text>
           </TouchableOpacity>
 

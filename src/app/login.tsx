@@ -344,7 +344,14 @@ export default function LoginScreen() {
             </Text>
 
             <TouchableOpacity
-              onPress={() => router.push('/register')}
+              onPress={() =>
+                    router.push({
+                        pathname: '/register',
+                        params: {
+                        role: role,
+                        },
+                    })
+                }
             >
               <Text style={styles.registerLink}>
                 {role === 'customer' ? 'Register now' : 'Register your business'}
