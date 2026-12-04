@@ -29,6 +29,7 @@ export default function RootLayout() {
         <Stack.Screen name="forgot-password" />
         <Stack.Screen name="filters" />
         <Stack.Screen name="map" />
+        <Stack.Screen name="mystery-bag" />
       </Stack>
     </ThemeProvider>
   );

@@ -101,13 +101,16 @@ export default function NearbySurplusMapScreen() {
     const mapRef = useRef<MapView | null>(null);
 
     const [region, setRegion] = useState(INITIAL_REGION);
+
     const [selectedBag, setSelectedBag] = useState<SurplusBag>(
         SAMPLE_BAGS[0]
     );
+
     const [userLocation, setUserLocation] = useState<{
         latitude: number;
         longitude: number;
     } | null>(null);
+
     const [locationLoading, setLocationLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [activeFilter, setActiveFilter] = useState('Open Now');
@@ -534,10 +537,19 @@ export default function NearbySurplusMapScreen() {
             <Pressable
               style={styles.buyButton}
               onPress={() =>
-                Alert.alert(
-                  'Buy surplus bag',
-                  `${selectedBag.name} · €${selectedBag.price}\n\nCheckout will be connected in a later screen.`
-                )
+                router.push({
+                  pathname: '/mystery-bag',
+                  params: {
+                    name: selectedBag.name,
+                    address: selectedBag.address,
+                    price: selectedBag.price,
+                    originalPrice: selectedBag.originalPrice,
+                    bags: String(selectedBag.bags),
+                    distance: selectedBag.distance,
+                    latitude: String(selectedBag.latitude),
+                    longitude: String(selectedBag.longitude),
+                  },
+                })
               }
             >
               <Text style={styles.buyButtonText}>
