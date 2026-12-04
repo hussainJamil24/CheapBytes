@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCart } from '@/context/cart-context';
 
 import MapView, { Marker } from 'react-native-maps';
 
@@ -26,6 +27,8 @@ const MAX_QUANTITY = 3;
 
 export default function MysteryBagScreen() {
     const router = useRouter();
+
+    const { addToCart } = useCart();
 
     const params = useLocalSearchParams<{
         name?: string;
@@ -86,13 +89,23 @@ export default function MysteryBagScreen() {
     }
 
     function handleBuyNow() {
-        Alert.alert(
-        'Continue to checkout',
-        `${quantity} ${quantity === 1 ? 'bag' : 'bags'} from ${merchantName}\nFulfilment: ${
-            fulfilment === 'pickup' ? 'Pickup (Free)' : 'Eco-Courier'
-        }\nTotal: €${total.toFixed(2)}\n\nCheckout will be connected when we build the Cart & Checkout screen.`,
-        [{ text: 'OK' }]
-        );
+        addToCart({
+            id: `${merchantName}-${merchantAddress}`,
+            name: 'Daily Bake Surplus Bag',
+            merchantName,
+            address: merchantAddress,
+            price: unitPrice,
+            originalPrice,
+            quantity,
+            availableBags,
+            distance,
+            latitude,
+            longitude,
+            fulfilment,
+            courierFee: COURIER_FEE,
+        });
+
+        router.push('/cart');
     }
 
   return (
