@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   Alert,
   Image,
@@ -57,11 +57,11 @@ export default function CartScreen() {
   } = useCart();
 
   const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>('card');
+  useState<PaymentMethod>('card');
 
+  type ApplePayStage = 'initial' | 'processing' | 'success';
   const [applePayVisible, setApplePayVisible] = useState(false);
-  const [applePayDemoComplete, setApplePayDemoComplete] =
-    useState(false);
+  const [applePayStage, setApplePayStage] = useState<ApplePayStage>('initial'); 
 
   const allPickup = items.every(
     (item) => item.fulfilment === 'pickup'
@@ -123,13 +123,24 @@ export default function CartScreen() {
   }
 
   function openApplePayDemo() {
-    setApplePayDemoComplete(false);
+    setApplePayStage('initial');
     setApplePayVisible(true);
   }
 
   function simulateApplePayConfirmation() {
-    setApplePayDemoComplete(true);
+    if (applePayStage !== 'initial') return;
+     setApplePayStage('processing');
   }
+
+  useEffect(() => {
+    if (applePayStage !== 'processing') return;
+
+    const timer = setTimeout(() => {
+      setApplePayStage('success');
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [applePayStage]);
 
   function handleCheckout() {
     if (items.length === 0) {
@@ -693,6 +704,8 @@ export default function CartScreen() {
       )}
 
       {/* Apple Pay Demo Sheet */}
+      
+      {/* Apple Pay Demo Sheet */}
       <Modal
         visible={applePayVisible}
         animationType="slide"
@@ -709,13 +722,9 @@ export default function CartScreen() {
             <View style={styles.sheetHandle} />
 
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>
-                ●  Pay
-              </Text>
+              <Text style={styles.sheetTitle}>● Pay</Text>
 
-              <Pressable
-                onPress={() => setApplePayVisible(false)}
-              >
+              <Pressable onPress={() => setApplePayVisible(false)}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </Pressable>
             </View>
@@ -724,16 +733,48 @@ export default function CartScreen() {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.sheetContent}
             >
+              {applePayStage !== 'success' && (
+                <>
+                  {/* Demo payment card */}
+                  <View style={styles.demoCard}>
+                    <Text style={styles.demoCardIcon}>VISA</Text>
+
+                    <View style={styles.demoCardDetails}>
+                      <Text style={styles.demoCardTitle}>
+                        Bank of Cyprus
+                      </Text>
+                      <Text style={styles.demoCardSubtitle}>
+                        Visa Debit •••• 4092
+                      </Text>
+                      <Text style={styles.demoCardSubtitle}>
+                        Demo payment method
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Demo contact details */}
+                  <View style={styles.demoCard}>
+                    <Text style={styles.faceIcon}>♙</Text>
+                    <View style={styles.demoCardDetails}>
+                      <Text style={styles.demoCardTitle}>
+                        Contact Information
+                      </Text>
+                      <Text style={styles.demoCardSubtitle}>
+                        Customer details • Demo profile
+                      </Text>
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {/* Order summary */}
               <View style={styles.appleSummary}>
                 <Text style={styles.appleMerchant}>
                   CHEAPBYTES CYPRUS
                 </Text>
 
                 {items.map((item) => (
-                  <View
-                    key={item.id}
-                    style={styles.appleLine}
-                  >
+                  <View key={item.id} style={styles.appleLine}>
                     <Text
                       style={styles.appleLineName}
                       numberOfLines={2}
@@ -749,16 +790,34 @@ export default function CartScreen() {
 
                 <View style={styles.appleLine}>
                   <Text style={styles.appleLineName}>
-                    Courier and Eco-Fees
+                    Courier Fees
                   </Text>
                   <Text style={styles.appleLinePrice}>
-                    {formatPrice(courierTotal + ecoFee)}
+                    {formatPrice(courierTotal)}
+                  </Text>
+                </View>
+
+                <View style={styles.appleLine}>
+                  <Text style={styles.appleLineName}>
+                    Platform Eco-Fee
+                  </Text>
+                  <Text style={styles.appleLinePrice}>
+                    {formatPrice(ecoFee)}
+                  </Text>
+                </View>
+
+                <View style={styles.appleLine}>
+                  <Text style={styles.appleLineName}>
+                    Your CheapBytes Savings
+                  </Text>
+                  <Text style={styles.appleLinePrice}>
+                    {formatPrice(totalSavings)}
                   </Text>
                 </View>
 
                 <View style={styles.appleTotalRow}>
                   <Text style={styles.appleTotalLabel}>
-                    Total
+                    Total to Pay
                   </Text>
                   <Text style={styles.appleTotalValue}>
                     {formatPrice(total)}
@@ -766,62 +825,72 @@ export default function CartScreen() {
                 </View>
               </View>
 
-              <View style={styles.demoCard}>
-                <Text style={styles.demoCardIcon}>VISA</Text>
-                <View style={styles.demoCardDetails}>
-                  <Text style={styles.demoCardTitle}>
-                    Demo Payment Card
+              {/* Initial stage */}
+              {applePayStage === 'initial' && (
+                <View style={styles.biometricBox}>
+                  <Text style={styles.faceIcon}>◉</Text>
+
+                  <Text style={styles.biometricTitle}>
+                    Confirm with Face ID
                   </Text>
-                  <Text style={styles.demoCardSubtitle}>
-                    No real card details are connected
+
+                  <Text style={styles.biometricDescription}>
+                    Use the button below to simulate biometric
+                    confirmation for this prototype.
+                  </Text>
+
+                  <Pressable
+                    onPress={simulateApplePayConfirmation}
+                    style={styles.biometricButton}
+                  >
+                    <Text style={styles.biometricButtonText}>
+                      Simulate Face ID Success & Authorize
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* Processing stage */}
+              {applePayStage === 'processing' && (
+                <View style={styles.biometricBox}>
+                  <Text style={styles.faceIcon}>◌</Text>
+
+                  <Text style={styles.biometricTitle}>
+                    Processing Demo Payment
+                  </Text>
+
+                  <Text style={styles.biometricDescription}>
+                    Please wait while the prototype simulates
+                    the payment confirmation...
                   </Text>
                 </View>
-              </View>
+              )}
 
-              <View style={styles.biometricBox}>
-                {applePayDemoComplete ? (
-                  <>
-                    <Text style={styles.biometricSuccess}>
-                      ✓
-                    </Text>
-                    <Text style={styles.biometricTitle}>
-                      Demo Confirmation Complete
-                    </Text>
-                    <Text style={styles.biometricDescription}>
-                      This was a visual simulation only.
-                      No payment was authorised.
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.faceIcon}>◉</Text>
-                    <Text style={styles.biometricTitle}>
-                      Confirm with Face ID
-                    </Text>
-                    <Text style={styles.biometricDescription}>
-                      Tap below to simulate the prototype
-                      biometric confirmation.
-                    </Text>
+              {/* Success stage */}
+              {applePayStage === 'success' && (
+                <View style={styles.biometricBox}>
+                  <Text style={styles.biometricSuccess}>✓</Text>
 
-                    <Pressable
-                      onPress={simulateApplePayConfirmation}
-                      style={styles.biometricButton}
-                    >
-                      <Text style={styles.biometricButtonText}>
-                        Simulate Face ID
-                      </Text>
-                    </Pressable>
-                  </>
-                )}
-              </View>
+                  <Text style={styles.biometricTitle}>
+                    Demo Confirmation Complete
+                  </Text>
+
+                  <Text style={styles.biometricDescription}>
+                    Your payment confirmation was simulated
+                    successfully. No real payment was processed,
+                    and no order was created or reserved.
+                  </Text>
+                </View>
+              )}
             </ScrollView>
 
             <View style={styles.sheetFooter}>
               <Text style={styles.sheetFooterText}>
-                Demo interface only • Not connected to Apple Pay
+                Prototype only • Not connected to Apple Pay,
+                your bank, or Face ID.
               </Text>
 
-              {applePayDemoComplete && (
+              {applePayStage === 'success' && (
                 <Pressable
                   onPress={() => setApplePayVisible(false)}
                   style={styles.doneButton}
@@ -835,6 +904,7 @@ export default function CartScreen() {
           </View>
         </View>
       </Modal>
+
     </View>
   );
 }
