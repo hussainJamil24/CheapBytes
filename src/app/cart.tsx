@@ -739,170 +739,118 @@ export default function CartScreen() {
             {!passGenerated ? (
               <View style={styles.passEmptyCard}>
                 <Text style={styles.passEmptyIcon}>🔒</Text>
-                <Text style={styles.passEmptyTitle}>
-                  No Active Pickup Pass
-                </Text>
+                <Text style={styles.passEmptyTitle}>No Active Pickup Pass</Text>
                 <Text style={styles.passEmptyDescription}>
-                  Complete the demo checkout confirmation to generate
-                  your simulated reservation and pickup pass.
+                  Complete the demo checkout confirmation to generate your simulated reservation and pickup pass.
                 </Text>
-
-                <Pressable
-                  onPress={() => setCurrentView('cart')}
-                  style={styles.passBackButton}
-                >
-                  <Text style={styles.passBackButtonText}>
-                    Return to Cart
-                  </Text>
+                <Pressable onPress={() => setCurrentView('cart')} style={styles.passBackButton}>
+                  <Text style={styles.passBackButtonText}>Return to Cart</Text>
                 </Pressable>
               </View>
             ) : (
               <>
-                <View style={styles.passConfirmationHeader}>
-                  <Text style={styles.passConfirmationIcon}>✓</Text>
-                  <Text style={styles.passConfirmationTitle}>
-                    Demo Reservation Confirmed
-                  </Text>
-                  <Text style={styles.passConfirmationSubtitle}>
-                    Your surplus bags are reserved in this prototype.
-                    Show this pass at the collection counter.
-                  </Text>
+                <View style={styles.screen10Header}>
+                  <Text style={styles.screen10HeaderTitle}>✓ Order Confirmed & Reserved!</Text>
+                  <Text style={styles.screen10Reservation}>#{demoReservationId}</Text>
+                  <Text style={styles.screen10HeaderHint}>Show this demo pass to the shop cashier on arrival.</Text>
                 </View>
 
-                <View style={styles.pickupPassCard}>
-                  <View style={styles.passTicketHeader}>
-                    <View style={styles.passMerchantInfo}>
-                      <Text style={styles.passSectionLabel}>
-                        PICK-UP STATION
-                      </Text>
-                      <Text style={styles.passMerchantName}>
-                        {firstItem?.merchantName ?? 'CheapBytes Merchant'}
-                      </Text>
-                      <Text style={styles.passAddress}>
-                        {firstItem?.address ?? 'Pickup address unavailable'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.passBagBadge}>
-                      <Text style={styles.passBagBadgeText}>
-                        {itemCount} {itemCount === 1 ? 'Bag' : 'Bags'}
-                      </Text>
-                    </View>
+                <View style={styles.screen10Card}>
+                  <Text style={styles.screen10QrTitle}>Your Pickup Pass</Text>
+                  <View style={styles.qrGrid}>
+                    {QR_PATTERN.map((line, rowIndex) => (
+                      <View key={rowIndex} style={styles.qrRow}>
+                        {line.split('').map((cell, cellIndex) => (
+                          <View key={`${rowIndex}-${cellIndex}`} style={[styles.qrCell, cell === '1' && styles.qrCellFilled]} />
+                        ))}
+                      </View>
+                    ))}
                   </View>
+                  <Text style={styles.screen10Pin}>PIN: {demoPassPin}</Text>
+                  <Text style={styles.screen10SmallNote}>Illustrative QR pattern and PIN — not scannable or verifiable.</Text>
 
-                  <View style={styles.passSummaryBox}>
-                    <Text style={styles.passSectionLabel}>
-                      DEMO RESERVATION
-                    </Text>
-                    <Text style={styles.passReservationId}>
-                      {demoReservationId}
-                    </Text>
-                    <Text style={styles.passTotal}>
-                      Demo total: {formatPrice(total)}
-                    </Text>
-                    <Text style={styles.passPaymentMethod}>
-                      Payment method: {paymentLabel(paymentMethod)}
-                    </Text>
-                  </View>
-
-                  <View style={styles.passCollectionBox}>
-                    <Text style={styles.passSectionLabel}>
-                      COLLECTION INFORMATION
-                    </Text>
-                    <Text style={styles.passCollectionTitle}>
-                      Check the collection window
-                    </Text>
-                    <Text style={styles.passCollectionDescription}>
-                      Use the pickup time shown on each surplus bag.
-                      This prototype does not verify live collection times.
-                    </Text>
-                  </View>
-
-                  <View style={styles.passQrSection}>
-                    <Text style={styles.passQrTitle}>
-                      Your Pickup QR Code
-                    </Text>
-                    <Text style={styles.passQrDescription}>
-                      Demo visual only – cannot be scanned or validated.
-                    </Text>
-
-                    <View style={styles.qrGrid}>
-                      {QR_PATTERN.map((line, rowIndex) => (
-                        <View key={rowIndex} style={styles.qrRow}>
-                          {line.split('').map((cell, cellIndex) => (
-                            <View
-                              key={`${rowIndex}-${cellIndex}`}
-                              style={[
-                                styles.qrCell,
-                                cell === '1' && styles.qrCellFilled,
-                              ]}
-                            />
-                          ))}
+                  <View style={styles.screen10StatusRow}>
+                    {['Confirmed', 'Packing Bag', 'Ready', 'Rescued'].map((step, index) => (
+                      <View key={step} style={styles.screen10StatusStep}>
+                        <View style={[styles.screen10StatusDot, index === 0 && styles.screen10StatusDotActive]}>
+                          <Text style={styles.screen10StatusDotText}>{index === 0 ? '✓' : index === 1 ? '▣' : index === 2 ? '⌂' : '◇'}</Text>
                         </View>
-                      ))}
-                    </View>
-
-                    <Text style={styles.passPinLabel}>
-                      COUNTER VERIFICATION PIN
-                    </Text>
-                    <Text style={styles.passPin}>
-                      #{demoPassPin}
-                    </Text>
-                    <Text style={styles.passPinNote}>
-                      Show this demo screen to the cashier.
-                    </Text>
+                        <Text style={styles.screen10StatusLabel}>{step}</Text>
+                      </View>
+                    ))}
                   </View>
+                  <Text style={styles.screen10StatusNote}>Demo status: Confirmed. Further order updates are not connected.</Text>
+                </View>
 
-                  <View style={styles.passActions}>
-                    <Pressable
-                      style={styles.passDirectionButton}
-                      onPress={() => {
-                        if (firstItem?.latitude && firstItem?.longitude) {
-                          Linking.openURL(
-                            `https://www.google.com/maps/dir/?api=1&destination=${firstItem.latitude},${firstItem.longitude}`
-                          );
-                        } else {
-                          Alert.alert(
-                            'Directions unavailable',
-                            'No pickup coordinates are available for this item.'
-                          );
-                        }
-                      }}
-                    >
-                      <Text style={styles.passActionText}>
-                        Directions
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={styles.passWalletButton}
-                      onPress={() =>
-                        Alert.alert(
-                          'Demo Pickup Pass',
-                          'Adding a real Apple Wallet pass is not supported in this prototype.'
-                        )
-                      }
-                    >
-                      <Text style={styles.passWalletButtonText}>
-                        Add to Wallet
-                      </Text>
-                    </Pressable>
+                <View style={styles.screen10Card}>
+                  <View style={styles.screen10MerchantTop}>
+                    <View style={styles.screen10MerchantIcon}><Text>🏪</Text></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.screen10SectionTitle}>{firstItem?.merchantName ?? 'CheapBytes Merchant'}</Text>
+                      <Text style={styles.screen10Muted}>{firstItem?.address ?? 'Pickup address unavailable'}</Text>
+                    </View>
+                    <Text style={styles.screen10Distance}>{firstItem?.distance ?? '—'}</Text>
+                  </View>
+                  <View style={styles.screen10PickupWindow}>
+                    <Text style={styles.screen10PickupLabel}>PICKUP WINDOW</Text>
+                    <Text style={styles.screen10PickupValue}>Check the collection time shown on your bag</Text>
+                    <Text style={styles.screen10Muted}>A confirmed pickup window is not available in this demo.</Text>
+                  </View>
+                  <View style={styles.screen10ActionRow}>
+                    <Pressable style={styles.screen10SecondaryButton} onPress={() => {
+                      if (firstItem?.latitude != null && firstItem?.longitude != null) {
+                        Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${firstItem.latitude},${firstItem.longitude}`);
+                      } else Alert.alert('Maps unavailable', 'No merchant coordinates are available.');
+                    }}><Text style={styles.screen10ButtonText}>⌖  Open Maps</Text></Pressable>
+                    <Pressable style={styles.screen10SecondaryButton} onPress={() => Alert.alert('Call Shop', 'A merchant phone number is not available in this prototype.')}><Text style={styles.screen10ButtonText}>☎  Call Shop</Text></Pressable>
                   </View>
                 </View>
 
-                <Text style={styles.passDemoNote}>
-                  Prototype only • No real payment, reservation,
-                  QR validation or wallet pass was created.
-                </Text>
+                <View style={styles.screen10Card}>
+                  <View style={styles.screen10PurchasedHeader}>
+                    <Text style={styles.screen10SectionTitle}>Purchased Items</Text>
+                    <Text style={styles.screen10DemoTag}>DEMO RECEIPT</Text>
+                  </View>
+                  {items.map((item) => (
+                    <View key={item.id} style={styles.screen10PurchasedItem}>
+                      <View style={styles.screen10ItemIcon}><Text>🥡</Text></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.screen10ItemName}>{item.name}</Text>
+                        <Text style={styles.screen10Muted}>{item.merchantName} · Qty {item.quantity}</Text>
+                        <Text style={styles.screen10Muted}>Original price: {formatPrice(item.originalPrice)}</Text>
+                      </View>
+                      <Text style={styles.screen10ItemPrice}>{formatPrice(item.price * item.quantity)}</Text>
+                    </View>
+                  ))}
+                  <View style={styles.screen10ReceiptLine}><Text style={styles.screen10Muted}>Subtotal</Text><Text style={styles.screen10ReceiptValue}>{formatPrice(subtotal)}</Text></View>
+                  {courierTotal > 0 && <View style={styles.screen10ReceiptLine}><Text style={styles.screen10Muted}>Delivery</Text><Text style={styles.screen10ReceiptValue}>{formatPrice(courierTotal)}</Text></View>}
+                  <View style={styles.screen10ReceiptLine}><Text style={styles.screen10Muted}>Eco fee</Text><Text style={styles.screen10ReceiptValue}>{formatPrice(ecoFee)}</Text></View>
+                  <View style={styles.screen10ReceiptLine}><Text style={styles.screen10ReceiptTotalLabel}>Demo total · {paymentLabel(paymentMethod)}</Text><Text style={styles.screen10ReceiptTotal}>{formatPrice(total)}</Text></View>
+                  <Text style={styles.screen10ReceiptDisclaimer}>No payment was processed. This is a locally simulated receipt.</Text>
+                </View>
 
-                <Pressable
-                  onPress={() => setCurrentView('cart')}
-                  style={styles.passBackButton}
-                >
-                  <Text style={styles.passBackButtonText}>
-                    Return to Cart
-                  </Text>
+                <View style={styles.screen10ImpactCard}>
+                  <Text style={styles.screen10ImpactTitle}>♻  Your Food Rescue Impact</Text>
+                  <Text style={styles.screen10ImpactText}>You helped give surplus food a second chance. Verified food-saved and CO₂ figures will appear here when impact tracking is connected.</Text>
+                  <Text style={styles.screen10ImpactFoot}>Impact statistics not yet calculated</Text>
+                </View>
+
+                <View style={styles.screen10Cancellation}>
+                  <Text style={styles.screen10Muted}>ⓘ  Need to change plans? Cancellation rules and pickup deadlines will be shown here once reservations are connected.</Text>
+                </View>
+
+                <Pressable style={styles.screen10CalendarButton} onPress={() => Alert.alert('Calendar reminder', 'Calendar integration is not connected in this prototype. No event was added.')}>
+                  <Text style={styles.screen10CalendarText}>▣  Add Pickup Window to Calendar</Text>
                 </Pressable>
+                <View style={styles.screen10BottomActions}>
+                  <Pressable style={styles.screen10BottomButton} onPress={() => Alert.alert('Active Orders', 'The Active Orders screen will be connected in a later development task.')}>
+                    <Text style={styles.screen10BottomButtonText}>▤  Active Orders</Text>
+                  </Pressable>
+                  <Pressable style={styles.screen10BottomButton} onPress={() => setCurrentView('cart')}>
+                    <Text style={styles.screen10BottomButtonText}>▣  More Bags</Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.passDemoNote}>Prototype only • No real reservation, payment, order tracking, calendar event, or QR validation.</Text>
               </>
             )}
           </View>
@@ -2488,4 +2436,282 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
+
+  screen10Header: { 
+    alignItems: 'center',
+    marginBottom: 14 
+  },
+  screen10HeaderTitle: { 
+    color: COLORS.text, 
+    fontSize: 19, 
+    fontWeight: '900', 
+    textAlign: 'center' 
+  },
+  screen10Reservation: { 
+    color: COLORS.orange, 
+    fontSize: 19, 
+    fontWeight: '900', 
+    marginTop: 7 
+  },
+  screen10HeaderHint: { 
+    color: COLORS.muted, 
+    fontSize: 11, 
+    textAlign: 'center', 
+    marginTop: 5 
+  },
+  screen10Card: { 
+    backgroundColor: COLORS.white, 
+    borderRadius: 18, 
+    padding: 15, 
+    marginBottom: 12, 
+    borderWidth: 1, 
+    borderColor: COLORS.border, 
+    elevation: 2 
+  },
+  screen10QrTitle: { 
+    color: COLORS.text, 
+    fontSize: 15, 
+    fontWeight: '900', 
+    textAlign: 'center', 
+    marginBottom: 12 
+  },
+  screen10Pin: { 
+    color: COLORS.text, 
+    fontSize: 13, 
+    fontWeight: '900', 
+    marginTop: 10 
+  },
+  screen10SmallNote: { 
+    color: COLORS.outline, 
+    fontSize: 9, 
+    textAlign: 'center', 
+    marginTop: 5 
+  },
+  screen10StatusRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginTop: 18 
+  },
+  screen10StatusStep: { 
+    flex: 1, 
+    alignItems: 'center' 
+  },
+  screen10StatusDot: { 
+    width: 29, 
+    height: 29, 
+    borderRadius: 15, 
+    backgroundColor: COLORS.surface, 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  screen10StatusDotActive: { 
+    backgroundColor: COLORS.primary 
+  },
+  screen10StatusDotText: { 
+    color: COLORS.primary, 
+    fontSize: 12, 
+    fontWeight: '900' 
+  },
+  screen10StatusLabel: { 
+    color: COLORS.muted, 
+    fontSize: 9, 
+    textAlign: 'center', 
+    marginTop: 5 
+  },
+  screen10StatusNote: { 
+    color: COLORS.outline, 
+    fontSize: 9, 
+    textAlign: 'center', 
+    marginTop: 10 
+  },
+  screen10MerchantTop: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 10 
+  },
+  screen10MerchantIcon: { 
+    width: 42, 
+    height: 42, 
+    borderRadius: 10, 
+    backgroundColor: COLORS.surface, 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  screen10SectionTitle: { 
+    color: COLORS.text, 
+    fontSize: 14, 
+    fontWeight: '900' 
+  },
+  screen10Muted: { 
+    color: COLORS.muted, 
+    fontSize: 10, 
+    lineHeight: 15, 
+    marginTop: 3 
+  },
+  screen10Distance: { 
+    color: COLORS.primary, 
+    fontSize: 10, 
+    fontWeight: '800' 
+  },
+  screen10PickupWindow: { 
+    backgroundColor: COLORS.surfaceLow, 
+    borderRadius: 11, 
+    padding: 11, 
+    marginTop: 13 
+  },
+  screen10PickupLabel: { 
+    color: COLORS.orange, 
+    fontSize: 9, 
+    fontWeight: '900', 
+    letterSpacing: 0.8 
+  },
+  screen10PickupValue: { 
+    color: COLORS.text, 
+    fontSize: 12, 
+    fontWeight: '800', 
+    marginTop: 4 
+  },
+  screen10ActionRow: { 
+    flexDirection: 'row', 
+    gap: 8, 
+    marginTop: 11 
+  },
+  screen10SecondaryButton: { 
+    flex: 1, 
+    backgroundColor: COLORS.surface, 
+    borderRadius: 20, 
+    paddingVertical: 11, 
+    alignItems: 'center' 
+  },
+  screen10ButtonText: { 
+    color: COLORS.text, 
+    fontSize: 10, 
+    fontWeight: '800' 
+  },
+  screen10PurchasedHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 8 
+  },
+  screen10DemoTag: { color: COLORS.orange, 
+    backgroundColor: COLORS.orangeLight, 
+    borderRadius: 12, 
+    paddingHorizontal: 8, 
+    paddingVertical: 4, 
+    fontSize: 8, 
+    fontWeight: '900' 
+  },
+  screen10PurchasedItem: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 9, 
+    paddingVertical: 10, 
+    borderBottomWidth: 1, 
+    borderBottomColor: COLORS.border 
+  },
+  screen10ItemIcon: { 
+    width: 42, 
+    height: 42, 
+    borderRadius: 9, 
+    backgroundColor: COLORS.surface, 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  screen10ItemName: { 
+    color: COLORS.text, 
+    fontSize: 11, 
+    fontWeight: '800' 
+  },
+  screen10ItemPrice: { 
+    color: COLORS.orange, 
+    fontSize: 12, 
+    fontWeight: '900' 
+  },
+  screen10ReceiptLine: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginTop: 9 
+  },
+  screen10ReceiptValue: { 
+    color: COLORS.text, 
+    fontSize: 10, 
+    fontWeight: '700' 
+  },
+  screen10ReceiptTotalLabel: { 
+    color: COLORS.text, 
+    fontSize: 11, 
+    fontWeight: '900', 
+    flex: 1 
+  },
+  screen10ReceiptTotal: { 
+    color: COLORS.primary, 
+    fontSize: 16, 
+    fontWeight: '900' 
+  },
+  screen10ReceiptDisclaimer: { 
+    color: COLORS.outline, 
+    fontSize: 9, 
+    marginTop: 9 
+  },
+  screen10ImpactCard: { 
+    backgroundColor: COLORS.primary, 
+    borderRadius: 17, 
+    padding: 16, 
+    marginBottom: 11 
+  },
+  screen10ImpactTitle: { 
+    color: COLORS.white, 
+    fontSize: 14, 
+    fontWeight: '900' 
+  },
+  screen10ImpactText: { color: COLORS.white, 
+    fontSize: 10, 
+    lineHeight: 16, 
+    marginTop: 7 
+  },
+  screen10ImpactFoot: { 
+    color: '#D5E8D9', 
+    fontSize: 9, 
+    fontWeight: '800', 
+    marginTop: 9 
+  },
+  screen10Cancellation: { 
+    backgroundColor: COLORS.surface, 
+    borderRadius: 12, 
+    padding: 12, 
+    marginBottom: 12 
+  },
+  screen10CalendarButton: { 
+    backgroundColor: COLORS.orange, 
+    borderRadius: 25, 
+    paddingVertical: 14, 
+    alignItems: 'center', 
+    marginBottom: 9 
+  },
+  screen10CalendarText: { 
+    color: COLORS.white, 
+    fontSize: 11, 
+    fontWeight: '900' 
+  },
+  screen10BottomActions: { 
+    flexDirection: 'row', 
+    gap: 9 
+  },
+  screen10BottomButton: { 
+    flex: 1, 
+    backgroundColor: COLORS.white, 
+    borderRadius: 22, 
+    paddingVertical: 13, 
+    alignItems: 'center', 
+    borderWidth: 1, 
+    borderColor: COLORS.border 
+  },
+  screen10BottomButtonText: { 
+    color: COLORS.text, 
+    fontSize: 10, 
+    fontWeight: '800' 
+  },
+
 });
