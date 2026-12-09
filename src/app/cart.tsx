@@ -3,6 +3,7 @@ import { useMemo, useState, useEffect } from 'react';
 import {
   Alert,
   Image,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -41,6 +42,20 @@ const COLORS = {
   error: '#BA1A1A',
 };
 
+const QR_PATTERN = [
+  '11111110001',
+  '10000010101',
+  '10111010111',
+  '10111010001',
+  '10111011101',
+  '10000010010',
+  '11111110101',
+  '00010001010',
+  '11010111101',
+  '10101100100',
+  '11100110111',
+];
+
 export default function CartScreen() {
   const router = useRouter();
 
@@ -62,6 +77,11 @@ export default function CartScreen() {
   type ApplePayStage = 'initial' | 'processing' | 'success';
   const [applePayVisible, setApplePayVisible] = useState(false);
   const [applePayStage, setApplePayStage] = useState<ApplePayStage>('initial'); 
+  type CartView = 'cart' | 'pass';
+  const [currentView, setCurrentView] = useState<CartView>('cart');
+  const [passGenerated, setPassGenerated] = useState(false);
+  const demoPassPin = '7824-NIC';
+  const demoReservationId = 'CB-DEMO-7824';
 
   const allPickup = items.every(
     (item) => item.fulfilment === 'pickup'
@@ -174,10 +194,30 @@ export default function CartScreen() {
     }
 
     Alert.alert(
-      'Demo Checkout',
-      `Payment method: ${paymentLabel(paymentMethod)}\nItems: ${itemCount}\nTotal: €${total.toFixed(2)}\n\nThis is a prototype. No payment has been processed and no order has been reserved.`,
-      [{ text: 'OK' }]
+      'Confirm Demo Reservation',
+      `Payment method: ${paymentLabel(paymentMethod)}\nItems: ${itemCount}\nTotal: ${formatPrice(total)}\n\nThis is a prototype. No payment or real reservation will be created.`,
+      [
+        { 
+          text: 'Cancel', 
+          style: 'cancel',
+        },
+        {
+          text: 'Create Demo Pass',
+          onPress: createDemoPass,
+        },
+      ]
     );
+  }
+
+  function createDemoPass() {
+    if (items.length === 0) {
+      Alert.alert('No items', 'Your cart is empty.');
+      return;
+    }
+
+    setPassGenerated(true);
+    setApplePayVisible(false);
+    setCurrentView('pass');
   }
 
   function paymentLabel(method: PaymentMethod) {
@@ -214,6 +254,42 @@ export default function CartScreen() {
           </Pressable>
 
           <View style={styles.headerRight}>
+            <View style={styles.viewToggle}>
+              <Pressable
+                onPress={() => setCurrentView('cart')}
+                style={[
+                  styles.viewToggleButton,
+                  currentView === 'cart' && styles.viewToggleButtonActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    currentView === 'cart' && styles.viewToggleTextActive,
+                  ]}
+                >
+                  🛒 Cart
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setCurrentView('pass')}
+                style={[
+                  styles.viewToggleButton,
+                  currentView === 'pass' && styles.viewToggleButtonActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    currentView === 'pass' && styles.viewToggleTextActive,
+                  ]}
+                >
+                  🎟 Pass
+                </Text>
+              </Pressable>
+            </View>
+
             <View style={styles.languagePill}>
               <Text style={styles.languageActive}>EN</Text>
               <Text style={styles.languageInactive}>EL</Text>
@@ -230,6 +306,8 @@ export default function CartScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
+        {currentView === 'cart' ? (
+          <>
         {/* Rescuer Milestone */}
         {items.length > 0 && (
           <View style={styles.milestoneCard}>
@@ -655,10 +733,184 @@ export default function CartScreen() {
         )}
 
         <View style={styles.bottomSpacing} />
+       </>
+        ) : (
+          <View style={styles.passContainer}>
+            {!passGenerated ? (
+              <View style={styles.passEmptyCard}>
+                <Text style={styles.passEmptyIcon}>🔒</Text>
+                <Text style={styles.passEmptyTitle}>
+                  No Active Pickup Pass
+                </Text>
+                <Text style={styles.passEmptyDescription}>
+                  Complete the demo checkout confirmation to generate
+                  your simulated reservation and pickup pass.
+                </Text>
+
+                <Pressable
+                  onPress={() => setCurrentView('cart')}
+                  style={styles.passBackButton}
+                >
+                  <Text style={styles.passBackButtonText}>
+                    Return to Cart
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <View style={styles.passConfirmationHeader}>
+                  <Text style={styles.passConfirmationIcon}>✓</Text>
+                  <Text style={styles.passConfirmationTitle}>
+                    Demo Reservation Confirmed
+                  </Text>
+                  <Text style={styles.passConfirmationSubtitle}>
+                    Your surplus bags are reserved in this prototype.
+                    Show this pass at the collection counter.
+                  </Text>
+                </View>
+
+                <View style={styles.pickupPassCard}>
+                  <View style={styles.passTicketHeader}>
+                    <View style={styles.passMerchantInfo}>
+                      <Text style={styles.passSectionLabel}>
+                        PICK-UP STATION
+                      </Text>
+                      <Text style={styles.passMerchantName}>
+                        {firstItem?.merchantName ?? 'CheapBytes Merchant'}
+                      </Text>
+                      <Text style={styles.passAddress}>
+                        {firstItem?.address ?? 'Pickup address unavailable'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.passBagBadge}>
+                      <Text style={styles.passBagBadgeText}>
+                        {itemCount} {itemCount === 1 ? 'Bag' : 'Bags'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.passSummaryBox}>
+                    <Text style={styles.passSectionLabel}>
+                      DEMO RESERVATION
+                    </Text>
+                    <Text style={styles.passReservationId}>
+                      {demoReservationId}
+                    </Text>
+                    <Text style={styles.passTotal}>
+                      Demo total: {formatPrice(total)}
+                    </Text>
+                    <Text style={styles.passPaymentMethod}>
+                      Payment method: {paymentLabel(paymentMethod)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.passCollectionBox}>
+                    <Text style={styles.passSectionLabel}>
+                      COLLECTION INFORMATION
+                    </Text>
+                    <Text style={styles.passCollectionTitle}>
+                      Check the collection window
+                    </Text>
+                    <Text style={styles.passCollectionDescription}>
+                      Use the pickup time shown on each surplus bag.
+                      This prototype does not verify live collection times.
+                    </Text>
+                  </View>
+
+                  <View style={styles.passQrSection}>
+                    <Text style={styles.passQrTitle}>
+                      Your Pickup QR Code
+                    </Text>
+                    <Text style={styles.passQrDescription}>
+                      Demo visual only – cannot be scanned or validated.
+                    </Text>
+
+                    <View style={styles.qrGrid}>
+                      {QR_PATTERN.map((line, rowIndex) => (
+                        <View key={rowIndex} style={styles.qrRow}>
+                          {line.split('').map((cell, cellIndex) => (
+                            <View
+                              key={`${rowIndex}-${cellIndex}`}
+                              style={[
+                                styles.qrCell,
+                                cell === '1' && styles.qrCellFilled,
+                              ]}
+                            />
+                          ))}
+                        </View>
+                      ))}
+                    </View>
+
+                    <Text style={styles.passPinLabel}>
+                      COUNTER VERIFICATION PIN
+                    </Text>
+                    <Text style={styles.passPin}>
+                      #{demoPassPin}
+                    </Text>
+                    <Text style={styles.passPinNote}>
+                      Show this demo screen to the cashier.
+                    </Text>
+                  </View>
+
+                  <View style={styles.passActions}>
+                    <Pressable
+                      style={styles.passDirectionButton}
+                      onPress={() => {
+                        if (firstItem?.latitude && firstItem?.longitude) {
+                          Linking.openURL(
+                            `https://www.google.com/maps/dir/?api=1&destination=${firstItem.latitude},${firstItem.longitude}`
+                          );
+                        } else {
+                          Alert.alert(
+                            'Directions unavailable',
+                            'No pickup coordinates are available for this item.'
+                          );
+                        }
+                      }}
+                    >
+                      <Text style={styles.passActionText}>
+                        Directions
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.passWalletButton}
+                      onPress={() =>
+                        Alert.alert(
+                          'Demo Pickup Pass',
+                          'Adding a real Apple Wallet pass is not supported in this prototype.'
+                        )
+                      }
+                    >
+                      <Text style={styles.passWalletButtonText}>
+                        Add to Wallet
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                <Text style={styles.passDemoNote}>
+                  Prototype only • No real payment, reservation,
+                  QR validation or wallet pass was created.
+                </Text>
+
+                <Pressable
+                  onPress={() => setCurrentView('cart')}
+                  style={styles.passBackButton}
+                >
+                  <Text style={styles.passBackButtonText}>
+                    Return to Cart
+                  </Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        )}
       </ScrollView>
 
       {/* Sticky Checkout Actions */}
-      {items.length > 0 && (
+      {currentView === 'cart' && items.length > 0 && (
         <SafeAreaView
           edges={['bottom']}
           style={styles.checkoutSafeArea}
@@ -892,7 +1144,7 @@ export default function CartScreen() {
 
               {applePayStage === 'success' && (
                 <Pressable
-                  onPress={() => setApplePayVisible(false)}
+                  onPress={createDemoPass}
                   style={styles.doneButton}
                 >
                   <Text style={styles.doneButtonText}>
@@ -1929,6 +2181,311 @@ const styles = StyleSheet.create({
   doneButtonText: {
     color: COLORS.white,
     fontSize: 13,
+    fontWeight: '800',
+  },
+
+    viewToggle: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 3,
+    gap: 3,
+  },
+  viewToggleButton: {
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    borderRadius: 17,
+  },
+  viewToggleButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  viewToggleText: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  viewToggleTextActive: {
+    color: COLORS.white,
+  },
+  passContainer: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 25,
+    paddingBottom: 30,
+  },
+  passHeader: {
+    alignItems: 'center',
+    marginBottom: 25,
+  },
+  passIcon: {
+    fontSize: 42,
+    marginBottom: 10,
+  },
+  passTitle: {
+    color: COLORS.text,
+    fontSize: 23,
+    fontWeight: '900',
+  },
+  passSubtitle: {
+    color: COLORS.muted,
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 8,
+    lineHeight: 19,
+  },
+  passEmptyCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#64461E',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  passEmptyIcon: {
+    fontSize: 38,
+    marginBottom: 14,
+  },
+  passEmptyTitle: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  passEmptyDescription: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    textAlign: 'center',
+    marginTop: 9,
+  },
+  passBackButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 25,
+    paddingHorizontal: 25,
+    paddingVertical: 13,
+    marginTop: 22,
+  },
+  passBackButtonText: {
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  passDemoNote: {
+    color: COLORS.outline,
+    textAlign: 'center',
+    fontSize: 10,
+    marginTop: 20,
+  },
+
+    passConfirmationHeader: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  passConfirmationIcon: {
+    width: 52,
+    height: 52,
+    lineHeight: 52,
+    textAlign: 'center',
+    borderRadius: 26,
+    overflow: 'hidden',
+    backgroundColor: COLORS.primaryLight,
+    color: COLORS.primary,
+    fontSize: 32,
+    fontWeight: '900',
+    marginBottom: 12,
+  },
+  passConfirmationTitle: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  passConfirmationSubtitle: {
+    color: COLORS.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginTop: 7,
+  },
+  pickupPassCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 22,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    elevation: 3,
+    shadowColor: '#64461E',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+  },
+  passTicketHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  passMerchantInfo: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  passSectionLabel: {
+    color: COLORS.orange,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+    marginBottom: 5,
+  },
+  passMerchantName: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  passAddress: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 5,
+    lineHeight: 16,
+  },
+  passBagBadge: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  passBagBadgeText: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  passSummaryBox: {
+    backgroundColor: COLORS.surfaceLow,
+    borderRadius: 13,
+    padding: 13,
+    marginTop: 15,
+  },
+  passReservationId: {
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  passTotal: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '900',
+    marginTop: 8,
+  },
+  passPaymentMethod: {
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  passCollectionBox: {
+    marginTop: 17,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  passCollectionTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  passCollectionDescription: {
+    color: COLORS.muted,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 5,
+  },
+  passQrSection: {
+    alignItems: 'center',
+    paddingTop: 20,
+  },
+  passQrTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  passQrDescription: {
+    color: COLORS.outline,
+    fontSize: 10,
+    textAlign: 'center',
+    marginTop: 5,
+    marginBottom: 13,
+  },
+  qrGrid: {
+    backgroundColor: COLORS.white,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+  },
+  qrRow: {
+    flexDirection: 'row',
+  },
+  qrCell: {
+    width: 10,
+    height: 10,
+    backgroundColor: COLORS.white,
+  },
+  qrCellFilled: {
+    backgroundColor: COLORS.text,
+  },
+  passPinLabel: {
+    color: COLORS.outline,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1,
+    marginTop: 17,
+  },
+  passPin: {
+    color: COLORS.text,
+    backgroundColor: COLORS.surface,
+    borderRadius: 10,
+    paddingHorizontal: 17,
+    paddingVertical: 9,
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 2,
+    overflow: 'hidden',
+    marginTop: 7,
+  },
+  passPinNote: {
+    color: COLORS.muted,
+    fontSize: 10,
+    marginTop: 7,
+  },
+  passActions: {
+    flexDirection: 'row',
+    gap: 9,
+    marginTop: 20,
+  },
+  passDirectionButton: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 25,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  passActionText: {
+    color: COLORS.text,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  passWalletButton: {
+    flex: 1,
+    backgroundColor: '#000000',
+    borderRadius: 25,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  passWalletButtonText: {
+    color: COLORS.white,
+    fontSize: 11,
     fontWeight: '800',
   },
 });
